@@ -41,9 +41,8 @@ interface User {
   ],
 })
 export class UsersComponent implements OnInit {
-  users: User[] = [];
-  filteredUsers: User[] = [];
   pagedUsers: User[] = [];
+  totalRecords = 0;
 
   searchText = '';
   roleFilter = '';
@@ -134,69 +133,41 @@ export class UsersComponent implements OnInit {
     this.isLoading = true;
     this.updateGridConfig();
 
-    this.usersService.getUsers().subscribe({
-      next: (response: any) => {
-        this.users = Array.isArray(response?.result)
-          ? response.result
-          : [];
-
-        this.isLoading = false;
-
-        this.applyFilters();
-      },
-
-      error: () => {
-        this.users = [];
-        this.filteredUsers = [];
-        this.pagedUsers = [];
-
-        this.isLoading = false;
-
-        this.updateGridConfig();
-
-        this.toastr.error('Failed to load users');
-      },
-    });
+    const selectedRoleId = this.roleFilter ? Number(this.roleFilter) : undefined;
+    this.usersService
+      .getUsers({
+        page: this.pageIndex,
+        size: this.pageSize,
+        search: this.searchText,
+        roleId: selectedRoleId,
+      })
+      .subscribe({
+        next: (response: any) => {
+          const pageData = response?.result;
+          this.pagedUsers = pageData?.content ?? [];
+          this.totalRecords = pageData?.totalElements ?? 0;
+          this.isLoading = false;
+          this.updateGridConfig();
+        },
+        error: () => {
+          this.pagedUsers = [];
+          this.totalRecords = 0;
+          this.isLoading = false;
+          this.updateGridConfig();
+          this.toastr.error('Failed to load users');
+        },
+      });
   }
 
   applyFilters(): void {
     this.pageIndex = 0;
-
-    const search = this.searchText
-      .trim()
-      .toLowerCase();
-
-    const selectedRoleId = this.roleFilter
-      ? Number(this.roleFilter)
-      : null;
-
-    this.filteredUsers = this.users.filter((user) => {
-      const matchesSearch =
-        !search ||
-        user.username
-          ?.toLowerCase()
-          .includes(search) ||
-        user.email
-          ?.toLowerCase()
-          .includes(search);
-
-      const matchesRole =
-        selectedRoleId === null ||
-        user.roleId === selectedRoleId;
-
-      return matchesSearch && matchesRole;
-    });
-
-    this.updatePagedUsers();
-    this.updateGridConfig();
+    this.getUsers();
   }
 
   onPageChanged(event: PageEvent): void {
     this.pageIndex = event.pageIndex;
     this.pageSize = event.pageSize;
-
-    this.updatePagedUsers();
-    this.updateGridConfig();
+    this.getUsers();
   }
 
   onGridAction(event: {
@@ -214,16 +185,6 @@ export class UsersComponent implements OnInit {
     }
   }
 
-  private updatePagedUsers(): void {
-    const start = this.pageIndex * this.pageSize;
-  
-
-    this.pagedUsers = this.filteredUsers.slice(
-      start,
-      start + this.pageSize
-    );
-  }
-
   private updateGridConfig(): void {
     this.gridConfig = {
       pagination: true,
@@ -238,7 +199,7 @@ export class UsersComponent implements OnInit {
 
       showActions: this.role === 'ADMIN',
 
-      totalRecords: this.filteredUsers.length,
+      totalRecords: this.totalRecords,
     };
   }
 

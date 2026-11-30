@@ -1,5 +1,7 @@
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable } from '@angular/core';
+import { Observable } from 'rxjs';
+import { ApiResponse, PageResponse } from '@shared/models';
 
 @Injectable({
   providedIn: 'root',
@@ -9,8 +11,30 @@ export class UsersService {
 
   constructor(private readonly http: HttpClient) {}
 
-  getUsers() {
-    return this.http.get(this.apiUrl);
+  getUsers(params?: {
+    page?: number;
+    size?: number;
+    search?: string;
+    roleId?: number;
+  }): Observable<ApiResponse<PageResponse<any>>> {
+    let httpParams = new HttpParams();
+    if (params) {
+      if (params.page !== undefined && params.page !== null) {
+        httpParams = httpParams.set('page', params.page.toString());
+      }
+      if (params.size !== undefined && params.size !== null) {
+        httpParams = httpParams.set('size', params.size.toString());
+      }
+      if (params.search) {
+        httpParams = httpParams.set('search', params.search.trim());
+      }
+      if (params.roleId !== undefined && params.roleId !== null) {
+        httpParams = httpParams.set('roleId', params.roleId.toString());
+      }
+    }
+    return this.http.get<ApiResponse<PageResponse<any>>>(this.apiUrl, {
+      params: httpParams,
+    });
   }
 
   createUser(payload: any) {
