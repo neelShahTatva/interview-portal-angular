@@ -98,9 +98,8 @@ export class QuestionBankComponent {
     },
   ];
 
-  questions: Question[] = [];
-  filteredQuestions: Question[] = [];
   pagedQuestions: Question[] = [];
+  totalRecords = 0;
   pageIndex = 0;
   pageSize = 5;
 
@@ -129,19 +128,32 @@ export class QuestionBankComponent {
   getQuestions(): void {
     this.isLoading = true;
 
-    this.questionService.getQuestions().subscribe({
-      next: (response: ApiResponse<Question[]>) => {
-        this.isLoading = false;
-        if (response.result) {
-          this.questions = response.result;
-          this.applyFilters();
-        }
-      },
-      error: () => {
-        this.isLoading = false;
-        this.toastr.error('Failed to load questions');
-      },
-    });
+    const categoryId = this.categoryFilter ? Number(this.categoryFilter) : undefined;
+    const status = this.statusFilter !== '' ? this.statusFilter === 'true' : undefined;
+
+    this.questionService
+      .getQuestions({
+        page: this.pageIndex,
+        size: this.pageSize,
+        search: this.searchText,
+        difficulty: this.difficultyFilter || undefined,
+        categoryId: categoryId,
+        status: status,
+      })
+      .subscribe({
+        next: (response: any) => {
+          this.isLoading = false;
+          const pageData = response?.result;
+          this.pagedQuestions = pageData?.content ?? [];
+          this.totalRecords = pageData?.totalElements ?? 0;
+        },
+        error: () => {
+          this.isLoading = false;
+          this.pagedQuestions = [];
+          this.totalRecords = 0;
+          this.toastr.error('Failed to load questions');
+        },
+      });
   }
 
   getCategories(): void {
@@ -156,35 +168,14 @@ export class QuestionBankComponent {
   }
 
   applyFilters(): void {
-    const search = this.searchText.trim().toLowerCase();
-
-    this.filteredQuestions = this.questions.filter((question) => {
-      const matchesSearch =
-        !search || question.title?.toLowerCase().includes(search);
-      const matchesDifficulty =
-        !this.difficultyFilter || question.difficulty === this.difficultyFilter;
-      const matchesCategory =
-        !this.categoryFilter ||
-        question.categories?.some(
-          (category) => category.id === Number(this.categoryFilter)
-        );
-      const matchesStatus =
-        this.statusFilter === '' ||
-        question.isActive === (this.statusFilter === 'true');
-
-      return (
-        matchesSearch && matchesDifficulty && matchesCategory && matchesStatus
-      );
-    });
-
     this.pageIndex = 0;
-    this.updatePagedQuestions();
+    this.getQuestions();
   }
 
   onPageChanged(event: PageEvent): void {
     this.pageIndex = event.pageIndex;
     this.pageSize = event.pageSize;
-    this.updatePagedQuestions();
+    this.getQuestions();
   }
 
   onGridAction({
@@ -209,16 +200,8 @@ export class QuestionBankComponent {
       pageSizeOptions: [5, 10, 20],
       emptyMessage: 'No questions found.',
       loading: this.isLoading,
-      totalRecords: this.filteredQuestions.length,
+      totalRecords: this.totalRecords,
     };
-  }
-
-  private updatePagedQuestions(): void {
-    const start = this.pageIndex * this.pageSize;
-    this.pagedQuestions = this.filteredQuestions.slice(
-      start,
-      start + this.pageSize
-    );
   }
 
   private getCategoryBadges(question: Question): readonly string[] {

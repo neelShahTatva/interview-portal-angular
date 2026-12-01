@@ -114,7 +114,7 @@ export class AssessmentsComponent implements OnInit {
 
     forkJoin({
       assessments: this.assessmentService.getAll(),
-      candidates: this.candidatesService.getCandidates(),
+      candidates: this.candidatesService.getAllCandidates(),
     }).subscribe({
       next: ({ assessments, candidates }) => {
         this.assessments = assessments.result ?? [];

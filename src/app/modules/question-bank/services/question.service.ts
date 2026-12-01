@@ -1,9 +1,10 @@
 import { Injectable } from '@angular/core';
+import { HttpParams } from '@angular/common/http';
 import { APIInterfaceService } from '@shared/services';
 import { Observable } from 'rxjs';
 import { Category, Question } from '@modules/question-bank/models';
 import { API_ROUTES } from '@shared/constant';
-import { ApiResponse } from '@shared/models';
+import { ApiResponse, PageResponse } from '@shared/models';
 
 @Injectable({
   providedIn: 'root',
@@ -11,8 +12,39 @@ import { ApiResponse } from '@shared/models';
 export class QuestionService {
   constructor(private apiInterface: APIInterfaceService) {}
 
-  getQuestions(): Observable<ApiResponse<Question[]>> {
-    return this.apiInterface.get<Question[]>(API_ROUTES.QUESTIONS.GET_ALL);
+  getQuestions(params?: {
+    page?: number;
+    size?: number;
+    search?: string;
+    difficulty?: string;
+    categoryId?: number;
+    status?: boolean;
+  }): Observable<ApiResponse<PageResponse<Question>>> {
+    let httpParams = new HttpParams();
+    if (params) {
+      if (params.page !== undefined && params.page !== null) {
+        httpParams = httpParams.set('page', params.page.toString());
+      }
+      if (params.size !== undefined && params.size !== null) {
+        httpParams = httpParams.set('size', params.size.toString());
+      }
+      if (params.search) {
+        httpParams = httpParams.set('search', params.search.trim());
+      }
+      if (params.difficulty) {
+        httpParams = httpParams.set('difficulty', params.difficulty);
+      }
+      if (params.categoryId !== undefined && params.categoryId !== null) {
+        httpParams = httpParams.set('categoryId', params.categoryId.toString());
+      }
+      if (params.status !== undefined && params.status !== null) {
+        httpParams = httpParams.set('isActive', params.status.toString());
+      }
+    }
+    return this.apiInterface.get<PageResponse<Question>>(
+      API_ROUTES.QUESTIONS.GET_ALL,
+      httpParams
+    );
   }
 
   getQuestionbyId(id: number): Observable<ApiResponse<Question>> {

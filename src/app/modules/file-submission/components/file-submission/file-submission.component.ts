@@ -72,9 +72,8 @@ export class FileSubmissionsComponent implements OnInit {
     },
   ];
 
-  submissions: Submission[] = [];
-  filteredSubmissions: Submission[] = [];
   pagedSubmissions: Submission[] = [];
+  totalRecords = 0;
   pageIndex = 0;
   pageSize = 5;
 
@@ -95,49 +94,37 @@ export class FileSubmissionsComponent implements OnInit {
   getSubmissions(): void {
     this.isLoading = true;
 
-    this.submissionService.getSubmissions().subscribe({
-      next: (response) => {
-        this.isLoading = false;
-        this.submissions = response.result ?? [];
-        this.applyFilters();
-      },
-      error: () => {
-        this.isLoading = false;
-        this.toastr.error('Failed to load submissions');
-      },
-    });
+    this.submissionService
+      .getSubmissions({
+        page: this.pageIndex,
+        size: this.pageSize,
+        search: this.searchText,
+      })
+      .subscribe({
+        next: (response) => {
+          this.isLoading = false;
+          const pageData = response?.result;
+          this.pagedSubmissions = pageData?.content ?? [];
+          this.totalRecords = pageData?.totalElements ?? 0;
+        },
+        error: () => {
+          this.isLoading = false;
+          this.pagedSubmissions = [];
+          this.totalRecords = 0;
+          this.toastr.error('Failed to load submissions');
+        },
+      });
   }
 
   applyFilters(): void {
-    const search = this.searchText.trim().toLowerCase();
-
-    this.filteredSubmissions = this.submissions.filter((submission) => {
-      if (!search) {
-        return true;
-      }
-
-      const searchableText = [
-        submission.candidateName,
-        submission.assessmentName,
-        submission.output,
-        submission.aiScore != null ? String(submission.aiScore) : '',
-        submission.aiFeedback,
-      ]
-        .filter(Boolean)
-        .join(' ')
-        .toLowerCase();
-
-      return searchableText.includes(search);
-    });
-
     this.pageIndex = 0;
-    this.updatePagedSubmissions();
+    this.getSubmissions();
   }
 
   onPageChanged(event: PageEvent): void {
     this.pageIndex = event.pageIndex;
     this.pageSize = event.pageSize;
-    this.updatePagedSubmissions();
+    this.getSubmissions();
   }
 
   onGridAction({
@@ -160,16 +147,8 @@ export class FileSubmissionsComponent implements OnInit {
       pageSizeOptions: [5, 10, 20],
       emptyMessage: 'No submissions found.',
       loading: this.isLoading,
-      totalRecords: this.filteredSubmissions.length,
+      totalRecords: this.totalRecords,
     };
-  }
-
-  private updatePagedSubmissions(): void {
-    const start = this.pageIndex * this.pageSize;
-    this.pagedSubmissions = this.filteredSubmissions.slice(
-      start,
-      start + this.pageSize
-    );
   }
 
   private formatStatus(value: unknown): string {
