@@ -49,7 +49,7 @@ export class EvaluationService {
   }
 
   getCandidates(): Observable<any> {
-    return this.http.get(`${this.baseUrl}/candidates`);
+    return this.http.get(`${this.baseUrl}/candidates/all`);
   }
 
   getCandidateEvaluation(candidateId: number): Observable<any> {
