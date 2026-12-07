@@ -230,6 +230,70 @@
           </div>
         }
 
+        <!-- Optional Evaluator Comment -->
+        <div class="comment-card">
+          <div class="comment-head">
+            <div class="comment-title-wrap">
+              <span class="section-label">Evaluator Comment</span>
+            </div>
+
+            @if (!isEditingComment && savedComment) {
+              <app-button
+                variant="outline"
+                size="sm"
+                (btnClick)="startEditComment()"
+              >
+                Edit Comment
+              </app-button>
+            }
+          </div>
+
+          @if (!isEditingComment && savedComment) {
+            <p class="comment-display">{{ savedComment }}</p>
+          } @else {
+            <textarea
+              class="topic-input comment-input"
+              rows="3"
+              [maxlength]="maxCommentLength"
+              [(ngModel)]="commentText"
+              placeholder="Add an optional comment about this evaluation or assessment..."
+            ></textarea>
+
+            <div class="comment-footer">
+              <span class="comment-counter">
+                {{ commentText.length }}/{{ maxCommentLength }}
+              </span>
+
+              <div class="comment-actions">
+                @if (savedComment) {
+                  <app-button
+                    variant="secondary"
+                    size="sm"
+                    [disabled]="isSavingComment"
+                    (btnClick)="cancelEditComment()"
+                  >
+                    Cancel
+                  </app-button>
+                }
+
+                <app-button
+                  size="sm"
+                  [disabled]="
+                    !submissionState().result?.submissionId ||
+                    !hasUnsavedCommentChanges() ||
+                    isSavingComment
+                  "
+                  [loading]="isSavingComment"
+                  loadingText="Saving..."
+                  (btnClick)="saveComment()"
+                >
+                  {{ savedComment ? "Update Comment" : "Save Comment" }}
+                </app-button>
+              </div>
+            </div>
+          }
+        </div>
+
         <app-button variant="outline" [fullWidth]="true" (btnClick)="reset()">
           ↩ Start New Evaluation
         </app-button>

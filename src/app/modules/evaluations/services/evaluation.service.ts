@@ -67,6 +67,16 @@ export class EvaluationService {
     return this.http.get(`${this.baseUrl}/reference-solutions/${solutionId}`);
   }
 
+  updateEvaluationComment(
+    submissionId: number,
+    comment: string | null
+  ): Observable<any> {
+    return this.http.put(
+      `${this.baseUrl}/submissions/${submissionId}/comment`,
+      { comment }
+    );
+  }
+
   private handleError(error: HttpErrorResponse): Observable<never> {
     let msg = 'Unexpected error occurred.';
     if (error.status === 0) msg = 'Cannot reach server. Is Spring running?';

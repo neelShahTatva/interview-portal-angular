@@ -7,5 +7,6 @@ export interface Submission {
   output?: string;
   aiScore?: number;
   aiFeedback?: string;
+  comment?: string | null;
   evaluatedAt?: string | Date;
 }
