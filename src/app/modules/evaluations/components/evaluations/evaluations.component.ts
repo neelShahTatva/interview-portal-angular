@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { MatSelectModule } from '@angular/material/select';
 import { MatFormFieldModule } from '@angular/material/form-field';
+import { ToastrService } from 'ngx-toastr';
 import {
   CandidateListItem,
   QuestionItem,
@@ -26,6 +27,7 @@ import { ButtonComponent } from '@shared/components';
 })
 export class EvaluationsComponent implements OnInit {
   private readonly evaluationService = inject(EvaluationService);
+  private readonly toastr = inject(ToastrService);
 
   candidates: CandidateListItem[] = [];
 
@@ -37,6 +39,12 @@ export class EvaluationsComponent implements OnInit {
   assessmentTitle = '';
 
   qs: QuestionItem[] = [];
+
+  commentText = '';
+  savedComment = '';
+  isEditingComment = false;
+  isSavingComment = false;
+  readonly maxCommentLength = 500;
 
   submissionState = signal<SubmissionState>({
     isLoading: false,
@@ -71,6 +79,7 @@ export class EvaluationsComponent implements OnInit {
     this.hasNoAssessment = false;
     this.selectedCandidateId = candidateId;
     this.qs = [];
+    this.resetCommentState();
     this.submissionState.update((s) => ({
       ...s,
       isSuccess: false,
@@ -86,6 +95,10 @@ export class EvaluationsComponent implements OnInit {
           return;
         }
         if (res.isEvaluated) {
+          const existingComment = res.evaluation?.comment ?? '';
+          this.savedComment = existingComment;
+          this.commentText = existingComment;
+          this.isEditingComment = !existingComment;
           this.submissionState.update((s) => ({
             ...s,
             isSuccess: true,
@@ -243,6 +256,10 @@ export class EvaluationsComponent implements OnInit {
 
     this.evaluationService.evaluateAssessment(formData).subscribe({
       next: (res) => {
+        const existingComment = res?.comment ?? '';
+        this.savedComment = existingComment;
+        this.commentText = existingComment;
+        this.isEditingComment = !existingComment;
         this.submissionState.update((s) => ({
           ...s,
           isLoading: false,
@@ -262,12 +279,84 @@ export class EvaluationsComponent implements OnInit {
     });
   }
 
+  saveComment(): void {
+    const submissionId = this.submissionState().result?.submissionId;
+    if (!submissionId || this.isSavingComment) {
+      return;
+    }
+
+    const trimmedComment = this.commentText.trim();
+    if (trimmedComment.length > this.maxCommentLength) {
+      this.toastr.warning(
+        `Comment must not exceed ${this.maxCommentLength} characters`
+      );
+      return;
+    }
+
+    this.isSavingComment = true;
+
+    this.evaluationService
+      .updateEvaluationComment(submissionId, trimmedComment || null)
+      .subscribe({
+        next: (res) => {
+          const updatedComment = res?.result?.comment ?? (trimmedComment || '');
+          this.savedComment = updatedComment ?? '';
+          this.commentText = this.savedComment;
+          this.isEditingComment = !this.savedComment;
+          this.isSavingComment = false;
+
+          this.submissionState.update((s) => ({
+            ...s,
+            result: s.result
+              ? { ...s.result, comment: this.savedComment || null }
+              : s.result,
+          }));
+
+          this.toastr.success(
+            this.savedComment
+              ? 'Comment saved successfully'
+              : 'Comment cleared successfully'
+          );
+        },
+        error: () => {
+          this.isSavingComment = false;
+          this.toastr.error('Failed to save comment');
+        },
+      });
+  }
+
+  startEditComment(): void {
+    this.commentText = this.savedComment;
+    this.isEditingComment = true;
+  }
+
+  cancelEditComment(): void {
+    this.commentText = this.savedComment;
+    if (this.savedComment) {
+      this.isEditingComment = false;
+    }
+  }
+
+  hasUnsavedCommentChanges(): boolean {
+    return this.commentText.trim() !== this.savedComment;
+  }
+
+  private resetCommentState(): void {
+    this.commentText = '';
+    this.savedComment = '';
+    this.isEditingComment = false;
+    this.isSavingComment = false;
+  }
+
   reset(): void {
+    this.selectedAssessmentId = null;
     this.selectedCandidateId = null;
+    this.hasNoAssessment = false;
 
     this.assessmentTitle = '';
 
     this.qs = [];
+    this.resetCommentState();
 
     this.submissionState.set({
       isLoading: false,

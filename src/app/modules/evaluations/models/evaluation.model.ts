@@ -28,6 +28,8 @@ export interface QuestionEvaluationResult {
 
 export interface MultiQuestionEvaluationResult {
   isSuccess: boolean;
+  submissionId?: number;
+  comment?: string | null;
   overallScore: number;
   totalQuestions: number;
   evaluations: QuestionEvaluationResult[];
